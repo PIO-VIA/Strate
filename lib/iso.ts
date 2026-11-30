@@ -1,0 +1,303 @@
+export const COS_30 = Math.cos(Math.PI / 6); // ~0.8660254
+export const SIN_30 = Math.sin(Math.PI / 6); // 0.5
+export const DEFAULT_ISO_SCALE = 28;
+
+export type IsoPoint3D = {
+  x: number;
+  y: number;
+  z?: number;
+};
+
+export type IsoSize3D = {
+  dx: number;
+  dy: number;
+  dz: number;
+};
+
+export type Point2D = {
+  x: number;
+  y: number;
+};
+
+export type IsoViewport = {
+  scale?: number;
+  originX?: number;
+  originY?: number;
+};
+
+export type IsoBounds3D = {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+  minZ?: number;
+  maxZ?: number;
+};
+
+export type FitIsoOptions = {
+  paddingX?: number;
+  paddingY?: number;
+  maxScale?: number;
+};
+
+export type IsoTone =
+  | "hardware"
+  | "hypervisor"
+  | "vm"
+  | "container"
+  | "network"
+  | "packet"
+  | "ok";
+
+export type ElementState = "hidden" | "attenuated" | "active";
+
+export const TONE_VARS: Record<
+  IsoTone,
+  { top: string; left: string; right: string }
+> = {
+  hardware: {
+    top: "var(--iso-hw-top)",
+    left: "var(--iso-hw-left)",
+    right: "var(--iso-hw-right)",
+  },
+  hypervisor: {
+    top: "var(--iso-hv-top)",
+    left: "var(--iso-hv-left)",
+    right: "var(--iso-hv-right)",
+  },
+  vm: {
+    top: "var(--iso-vm-top)",
+    left: "var(--iso-vm-left)",
+    right: "var(--iso-vm-right)",
+  },
+  container: {
+    top: "var(--iso-ct-top)",
+    left: "var(--iso-ct-left)",
+    right: "var(--iso-ct-right)",
+  },
+  network: {
+    top: "var(--iso-net-top)",
+    left: "var(--iso-net-left)",
+    right: "var(--iso-net-right)",
+  },
+  packet: {
+    top: "var(--iso-pkt-top)",
+    left: "var(--iso-pkt-left)",
+    right: "var(--iso-pkt-right)",
+  },
+  ok: {
+    top: "var(--iso-ok-top)",
+    left: "var(--iso-ok-left)",
+    right: "var(--iso-ok-right)",
+  },
+};
+
+/**
+ * Projection isométrique à 30° :
+ * x' = originX + (x - y) * cos(30°) * s
+ * y' = originY + (x + y) * sin(30°) * s - z * s
+ */
+export function projectIso(
+  point: IsoPoint3D,
+  viewport: IsoViewport = {}
+): Point2D {
+  const s = viewport.scale ?? DEFAULT_ISO_SCALE;
+  const ox = viewport.originX ?? 0;
+  const oy = viewport.originY ?? 0;
+  const z = point.z ?? 0;
+
+  return {
+    x: ox + (point.x - point.y) * COS_30 * s,
+    y: oy + (point.x + point.y) * SIN_30 * s - z * s,
+  };
+}
+
+export function pointsToSvg(points: ReadonlyArray<Point2D>): string {
+  return points.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ");
+}
+
+/**
+ * Calcule l'origine (originX, originY) centrant exactement une boîte englobante 3D
+ * au milieu du canevas (width / 2, height / 2) pour une échelle `scale` donnée.
+ */
+export function centerIsoBoundsAtScale(
+  bounds: IsoBounds3D,
+  width: number,
+  height: number,
+  scale: number
+): { originX: number; originY: number } {
+  const minZ = bounds.minZ ?? 0;
+  const maxZ = bounds.maxZ ?? 0;
+
+  const uMin = (bounds.minX - bounds.maxY) * COS_30;
+  const uMax = (bounds.maxX - bounds.minY) * COS_30;
+  const vMin = (bounds.minX + bounds.minY) * SIN_30 - maxZ;
+  const vMax = (bounds.maxX + bounds.maxY) * SIN_30 - minZ;
+
+  return {
+    originX: width / 2 - ((uMin + uMax) / 2) * scale,
+    originY: height / 2 - ((vMin + vMax) / 2) * scale,
+  };
+}
+
+/**
+ * Calcule automatiquement l'échelle optimale et l'origine centrée (originX, originY)
+ * pour qu'une boîte 3D occupe harmonieusement le milieu du canevas SVG.
+ */
+export function fitIsoBounds(
+  bounds: IsoBounds3D,
+  width: number,
+  height: number,
+  options: FitIsoOptions = {}
+): Required<IsoViewport> {
+  const paddingX = options.paddingX ?? 60;
+  const paddingY = options.paddingY ?? 40;
+  const maxScale = options.maxScale ?? 42;
+  const minZ = bounds.minZ ?? 0;
+  const maxZ = bounds.maxZ ?? 0;
+
+  const uSpan = Math.max(
+    0.001,
+    (bounds.maxX - bounds.minX + (bounds.maxY - bounds.minY)) * COS_30
+  );
+  const vSpan = Math.max(
+    0.001,
+    (bounds.maxX - bounds.minX + (bounds.maxY - bounds.minY)) * SIN_30 +
+      (maxZ - minZ)
+  );
+
+  const availW = Math.max(32, width - 2 * paddingX);
+  const availH = Math.max(32, height - 2 * paddingY);
+  const scale = Math.min(maxScale, availW / uSpan, availH / vSpan);
+
+  const { originX, originY } = centerIsoBoundsAtScale(
+    bounds,
+    width,
+    height,
+    scale
+  );
+
+  return { scale, originX, originY };
+}
+
+export type CuboidGeometry = {
+  top: string;
+  left: string;
+  right: string;
+  outline: string;
+  shadow: string;
+  centerTop: Point2D;
+  frontTop: Point2D;
+  frontBottom: Point2D;
+};
+
+/**
+ * Calcule les 3 faces visibles (dessus, gauche, droite), la silhouette externe
+ * et l'ombre au sol d'un parallélépipède [x, x+dx] × [y, y+dy] × [z, z+dz].
+ */
+export function getCuboidFaces(
+  pos: IsoPoint3D,
+  size: IsoSize3D,
+  viewport: IsoViewport = {},
+  shadowDropZ?: number
+): CuboidGeometry {
+  const x = pos.x;
+  const y = pos.y;
+  const z = pos.z ?? 0;
+  const { dx, dy, dz } = size;
+
+  // Sommets supérieurs (z + dz)
+  const p001 = projectIso({ x, y, z: z + dz }, viewport); // arrière-haut
+  const p101 = projectIso({ x: x + dx, y, z: z + dz }, viewport); // droite-haut
+  const p111 = projectIso({ x: x + dx, y: y + dy, z: z + dz }, viewport); // avant-haut
+  const p011 = projectIso({ x, y: y + dy, z: z + dz }, viewport); // gauche-haut
+
+  // Sommets inférieurs visibles (z)
+  const p100 = projectIso({ x: x + dx, y, z }, viewport); // droite-bas
+  const p110 = projectIso({ x: x + dx, y: y + dy, z }, viewport); // avant-bas
+  const p010 = projectIso({ x, y: y + dy, z }, viewport); // gauche-bas
+
+  // Ombre portée sur le plan de pose (par défaut z = shadowDropZ ?? z)
+  const sz = shadowDropZ ?? z;
+  const shadowOffset = 0.1;
+  const s00 = projectIso(
+    { x: x + shadowOffset, y: y + shadowOffset, z: sz },
+    viewport
+  );
+  const s10 = projectIso(
+    { x: x + dx + shadowOffset, y: y + shadowOffset, z: sz },
+    viewport
+  );
+  const s11 = projectIso(
+    { x: x + dx + shadowOffset, y: y + dy + shadowOffset, z: sz },
+    viewport
+  );
+  const s01 = projectIso(
+    { x: x + shadowOffset, y: y + dy + shadowOffset, z: sz },
+    viewport
+  );
+
+  const centerTop = projectIso(
+    { x: x + dx / 2, y: y + dy / 2, z: z + dz },
+    viewport
+  );
+
+  return {
+    top: pointsToSvg([p001, p101, p111, p011]),
+    left: pointsToSvg([p011, p111, p110, p010]),
+    right: pointsToSvg([p111, p101, p100, p110]),
+    outline: pointsToSvg([p001, p101, p100, p110, p010, p011]),
+    shadow: pointsToSvg([s00, s10, s11, s01]),
+    centerTop,
+    frontTop: p111,
+    frontBottom: p110,
+  };
+}
+
+/**
+ * Clé de tri du peintre (arrière -> avant, bas -> haut).
+ */
+export function isoDepthKey(pos: IsoPoint3D, size?: Partial<IsoSize3D>): number {
+  const cx = pos.x + (size?.dx ?? 0) / 2;
+  const cy = pos.y + (size?.dy ?? 0) / 2;
+  const cz = (pos.z ?? 0) + (size?.dz ?? 0) / 2;
+  return (cx + cy) * 100 + cz;
+}
+
+/**
+ * Calcule l'ensemble des ids ayant été activés au moins une fois jusqu'à `upToIndex` inclus.
+ */
+export function computeActiveHistory(
+  steps: ReadonlyArray<{ active: ReadonlyArray<string> }>,
+  upToIndex: number
+): Set<string> {
+  const seen = new Set<string>();
+  const limit = Math.min(upToIndex, steps.length - 1);
+  for (let i = 0; i <= limit; i++) {
+    for (const id of steps[i].active) {
+      seen.add(id);
+    }
+  }
+  return seen;
+}
+
+/**
+ * Règle de visibilité validée :
+ * - jamais encore activé -> "hidden" (masqué)
+ * - actif à l'étape courante -> "active" (100 % illuminé)
+ * - activé dans une étape précédente mais pas dans l'étape courante -> "attenuated" (~35 %)
+ */
+export function resolveElementState(
+  id: string,
+  currentActive: ReadonlySet<string>,
+  activeHistory: ReadonlySet<string>
+): ElementState {
+  if (currentActive.has(id)) {
+    return "active";
+  }
+  if (activeHistory.has(id)) {
+    return "attenuated";
+  }
+  return "hidden";
+}
+

@@ -1,26 +1,191 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+:root,
+[data-theme="light"] {
+  --bg: #f4ebe0;
+  --bg-elevated: #faf6ee;
+  --bg-canvas: #fcf8f1;
+  --bg-muted: #ebe1d2;
+  --fg: #23221e;
+  --fg-muted: #625c51;
+  --border: #dad0c0;
+  --border-strong: #23221e;
+  --shadow-hard: #23221e;
+
+  --accent: #b8dc93;
+  --accent-hover: #aad380;
+  --accent-soft: #e3f1d1;
+  --accent-fg: #1b2811;
+
+  --info-soft: #dceaf7;
+  --info-fg: #1b3650;
+  --warn-soft: #faeccd;
+  --warn-fg: #4d350c;
+  --purple-soft: #e6def8;
+  --purple-fg: #312054;
+
+  /* Isometric canvas & stroke tokens */
+  --iso-grid: #e7dfd1;
+  --iso-stroke: #23221e;
+  --iso-link: #2b2924;
+  --iso-link-muted: #a39a8b;
+  --iso-contact-shadow: rgba(35, 34, 30, 0.13);
+  --iso-glow: rgba(184, 220, 147, 0.55);
+  --iso-on-cube: #1f1e1b;
+
+  --iso-pill-bg: #fffdf9;
+  --iso-pill-fg: #23221e;
+  --iso-pill-border: #23221e;
+  --iso-pill-shadow: rgba(35, 34, 30, 0.85);
+
+  /* Semantic isometric 3-face palettes (top > left > right) */
+  /* 1. Hardware / Serveur physique / Matériel */
+  --iso-hw-top: #f3ede2;
+  --iso-hw-left: #d8cfc0;
+  --iso-hw-right: #bcb19f;
+
+  /* 2. Hyperviseur / Noyau hôte */
+  --iso-hv-top: #e3d7f8;
+  --iso-hv-left: #c3afea;
+  --iso-hv-right: #a188d4;
+
+  /* 3. Machine Virtuelle (VM) */
+  --iso-vm-top: #cde3f8;
+  --iso-vm-left: #98c2ea;
+  --iso-vm-right: #72a2d1;
+
+  /* 4. Conteneur / Namespace / Pod */
+  --iso-ct-top: #c7ecd8;
+  --iso-ct-left: #8fd0af;
+  --iso-ct-right: #68b08c;
+
+  /* 5. Réseau / Couches OSI / Switch / Routeur */
+  --iso-net-top: #fbe1aa;
+  --iso-net-left: #efc06b;
+  --iso-net-right: #d39d42;
+
+  /* 6. Paquet / En-tête actif / Trap */
+  --iso-pkt-top: #fad0ba;
+  --iso-pkt-left: #ee9c73;
+  --iso-pkt-right: #cf774b;
+
+  /* 7. Validation / Réponse / Accent */
+  --iso-ok-top: #d6edb9;
+  --iso-ok-left: #b4da8b;
+  --iso-ok-right: #8fb964;
+}
+
+[data-theme="dark"] {
+  --bg: #171614;
+  --bg-elevated: #211f1c;
+  --bg-canvas: #1b1916;
+  --bg-muted: #2b2824;
+  --fg: #f3ede2;
+  --fg-muted: #aba293;
+  --border: #38342e;
+  --border-strong: #cfc4b2;
+  --shadow-hard: #0b0a09;
+
+  --accent: #82b556;
+  --accent-hover: #91c365;
+  --accent-soft: #26341c;
+  --accent-fg: #e8f5da;
+
+  --info-soft: #1d2d3d;
+  --info-fg: #c6e0f7;
+  --warn-soft: #382b15;
+  --warn-fg: #f7dca4;
+  --purple-soft: #2c2340;
+  --purple-fg: #dfd3f9;
+
+  /* Isometric canvas & stroke tokens (calibrated for warm dark ground) */
+  --iso-grid: #282520;
+  --iso-stroke: #141311;
+  --iso-link: #d8cfc0;
+  --iso-link-muted: #6e675c;
+  --iso-contact-shadow: rgba(0, 0, 0, 0.5);
+  --iso-glow: rgba(145, 195, 101, 0.38);
+  --iso-on-cube: #191815;
+
+  --iso-pill-bg: #282520;
+  --iso-pill-fg: #f3ede2;
+  --iso-pill-border: #cfc4b2;
+  --iso-pill-shadow: rgba(8, 8, 7, 0.92);
+
+  /* Semantic isometric 3-face palettes in dark mode */
+  --iso-hw-top: #dcd4c6;
+  --iso-hw-left: #b9b0a0;
+  --iso-hw-right: #968d7d;
+
+  --iso-hv-top: #d2c1f2;
+  --iso-hv-left: #ad96dc;
+  --iso-hv-right: #8970bf;
+
+  --iso-vm-top: #b8d6f2;
+  --iso-vm-left: #84b3df;
+  --iso-vm-right: #5e90bf;
+
+  --iso-ct-top: #b2e2c8;
+  --iso-ct-left: #7bc19d;
+  --iso-ct-right: #569e7a;
+
+  --iso-net-top: #f2d291;
+  --iso-net-left: #dead56;
+  --iso-net-right: #b98833;
+
+  --iso-pkt-top: #f2bda2;
+  --iso-pkt-left: #df895f;
+  --iso-pkt-right: #ba663d;
+
+  --iso-ok-top: #c3e29f;
+  --iso-ok-left: #9bc66f;
+  --iso-ok-right: #77a24d;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-background: var(--bg);
+  --color-foreground: var(--fg);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Tactile neo-editorial card & button helpers */
+.card-editorial {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+}
+
+.btn-tactile {
+  border: 1.5px solid var(--border-strong);
+  box-shadow: 0 2px 0 var(--shadow-hard);
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 150ms ease;
+}
+
+.btn-tactile:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 var(--shadow-hard);
+}
+
+.btn-tactile:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--shadow-hard);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

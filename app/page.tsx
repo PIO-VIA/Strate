@@ -1,5 +1,6 @@
-import { PrimitivesDemo } from "@/components/scenes/PrimitivesDemo";
+import { ALL_PARTS } from "@/content";
+import { CourseHome } from "@/components/lesson/CourseHome";
 
 export default function HomePage() {
-  return <PrimitivesDemo />;
+  return <CourseHome parts={ALL_PARTS} />;
 }

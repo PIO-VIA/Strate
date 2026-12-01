@@ -5,7 +5,7 @@ export { IsoPlatform } from "./IsoPlatform";
 export type { IsoPlatformProps } from "./IsoPlatform";
 
 export { IsoCube } from "./IsoCube";
-export type { IsoCubeProps } from "./IsoCube";
+export type { CubeIconKind, IsoCubeProps } from "./IsoCube";
 
 export { IsoLabel } from "./IsoLabel";
 export type { IsoLabelProps } from "./IsoLabel";

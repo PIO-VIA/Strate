@@ -27,52 +27,53 @@
   /* Isometric canvas & stroke tokens */
   --iso-grid: #e7dfd1;
   --iso-stroke: #23221e;
-  --iso-link: #2b2924;
-  --iso-link-muted: #a39a8b;
+  --iso-bevel: rgba(255, 255, 255, 0.65);
+  --iso-link: #23221e;
+  --iso-link-muted: #938a7b;
   --iso-contact-shadow: rgba(35, 34, 30, 0.13);
   --iso-glow: rgba(184, 220, 147, 0.55);
   --iso-on-cube: #1f1e1b;
 
-  --iso-pill-bg: #fffdf9;
+  --iso-pill-bg: #faf6ee;
   --iso-pill-fg: #23221e;
   --iso-pill-border: #23221e;
-  --iso-pill-shadow: rgba(35, 34, 30, 0.85);
+  --iso-pill-shadow: rgba(35, 34, 30, 0.22);
 
-  /* Semantic isometric 3-face palettes (top > left > right) */
+  /* Semantic isometric 3-face palettes (top > left > right, harmonized soft bevels) */
   /* 1. Hardware / Serveur physique / Matériel */
-  --iso-hw-top: #f3ede2;
-  --iso-hw-left: #d8cfc0;
-  --iso-hw-right: #bcb19f;
+  --iso-hw-top: #f5efe5;
+  --iso-hw-left: #ded5c7;
+  --iso-hw-right: #cec3b2;
 
   /* 2. Hyperviseur / Noyau hôte */
-  --iso-hv-top: #e3d7f8;
-  --iso-hv-left: #c3afea;
-  --iso-hv-right: #a188d4;
+  --iso-hv-top: #e8defa;
+  --iso-hv-left: #cebef0;
+  --iso-hv-right: #bca7e5;
 
-  /* 3. Machine Virtuelle (VM) */
-  --iso-vm-top: #cde3f8;
-  --iso-vm-left: #98c2ea;
-  --iso-vm-right: #72a2d1;
+  /* 3. Machine Virtuelle (VM) — inspiré du bleu doux « Serveur web » */
+  --iso-vm-top: #dceafa;
+  --iso-vm-left: #bdd6f2;
+  --iso-vm-right: #aac7e8;
 
   /* 4. Conteneur / Namespace / Pod */
-  --iso-ct-top: #c7ecd8;
-  --iso-ct-left: #8fd0af;
-  --iso-ct-right: #68b08c;
+  --iso-ct-top: #d4f1e2;
+  --iso-ct-left: #a8dec2;
+  --iso-ct-right: #93cfb0;
 
-  /* 5. Réseau / Couches OSI / Switch / Routeur */
-  --iso-net-top: #fbe1aa;
-  --iso-net-left: #efc06b;
-  --iso-net-right: #d39d42;
+  /* 5. Réseau / Couches OSI / Switch / Routeur — inspiré de l'ambre chaud « DNS » */
+  --iso-net-top: #fcedc8;
+  --iso-net-left: #f2cc85;
+  --iso-net-right: #e6bc6e;
 
   /* 6. Paquet / En-tête actif / Trap */
-  --iso-pkt-top: #fad0ba;
-  --iso-pkt-left: #ee9c73;
-  --iso-pkt-right: #cf774b;
+  --iso-pkt-top: #fce0d0;
+  --iso-pkt-left: #f3b290;
+  --iso-pkt-right: #e69d78;
 
   /* 7. Validation / Réponse / Accent */
-  --iso-ok-top: #d6edb9;
-  --iso-ok-left: #b4da8b;
-  --iso-ok-right: #8fb964;
+  --iso-ok-top: #e1f3cb;
+  --iso-ok-left: #c2e29d;
+  --iso-ok-right: #afd387;
 }
 
 [data-theme="dark"] {
@@ -101,8 +102,9 @@
   /* Isometric canvas & stroke tokens (calibrated for warm dark ground) */
   --iso-grid: #282520;
   --iso-stroke: #141311;
+  --iso-bevel: rgba(255, 255, 255, 0.34);
   --iso-link: #d8cfc0;
-  --iso-link-muted: #6e675c;
+  --iso-link-muted: #787064;
   --iso-contact-shadow: rgba(0, 0, 0, 0.5);
   --iso-glow: rgba(145, 195, 101, 0.38);
   --iso-on-cube: #191815;
@@ -110,7 +112,7 @@
   --iso-pill-bg: #282520;
   --iso-pill-fg: #f3ede2;
   --iso-pill-border: #cfc4b2;
-  --iso-pill-shadow: rgba(8, 8, 7, 0.92);
+  --iso-pill-shadow: rgba(0, 0, 0, 0.45);
 
   /* Semantic isometric 3-face palettes in dark mode */
   --iso-hw-top: #dcd4c6;

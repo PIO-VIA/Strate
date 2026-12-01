@@ -1,6 +1,6 @@
 export const COS_30 = Math.cos(Math.PI / 6); // ~0.8660254
 export const SIN_30 = Math.sin(Math.PI / 6); // 0.5
-export const DEFAULT_ISO_SCALE = 28;
+export const DEFAULT_ISO_SCALE = 36;
 
 export type IsoPoint3D = {
   x: number;
@@ -17,6 +17,13 @@ export type IsoSize3D = {
 export type Point2D = {
   x: number;
   y: number;
+};
+
+export type Rect2D = {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
 };
 
 export type IsoViewport = {
@@ -117,6 +124,54 @@ export function pointsToSvg(points: ReadonlyArray<Point2D>): string {
 }
 
 /**
+ * Génère un chemin SVG fermé aux sommets adoucis par courbes quadratiques,
+ * en bornant automatiquement le rayon à 36 % du plus court côté adjacent.
+ */
+export function roundedPolygonPath(
+  pts: ReadonlyArray<Point2D>,
+  radius: number
+): string {
+  const n = pts.length;
+  if (n < 3) return "";
+
+  const cmds: string[] = [];
+  for (let i = 0; i < n; i++) {
+    const prev = pts[(i - 1 + n) % n];
+    const curr = pts[i];
+    const next = pts[(i + 1) % n];
+
+    const v1x = curr.x - prev.x;
+    const v1y = curr.y - prev.y;
+    const len1 = Math.hypot(v1x, v1y);
+
+    const v2x = next.x - curr.x;
+    const v2y = next.y - curr.y;
+    const len2 = Math.hypot(v2x, v2y);
+
+    if (len1 < 0.5 || len2 < 0.5) {
+      cmds.push(
+        `${i === 0 ? "M" : "L"} ${curr.x.toFixed(2)} ${curr.y.toFixed(2)}`
+      );
+      continue;
+    }
+
+    const r = Math.min(radius, len1 * 0.36, len2 * 0.36);
+    const pAx = curr.x - (v1x / len1) * r;
+    const pAy = curr.y - (v1y / len1) * r;
+    const pBx = curr.x + (v2x / len2) * r;
+    const pBy = curr.y + (v2y / len2) * r;
+
+    cmds.push(
+      `${i === 0 ? "M" : "L"} ${pAx.toFixed(2)} ${pAy.toFixed(2)} Q ${curr.x.toFixed(
+        2
+      )} ${curr.y.toFixed(2)} ${pBx.toFixed(2)} ${pBy.toFixed(2)}`
+    );
+  }
+  cmds.push("Z");
+  return cmds.join(" ");
+}
+
+/**
  * Calcule l'origine (originX, originY) centrant exactement une boîte englobante 3D
  * au milieu du canevas (width / 2, height / 2) pour une échelle `scale` donnée.
  */
@@ -150,9 +205,9 @@ export function fitIsoBounds(
   height: number,
   options: FitIsoOptions = {}
 ): Required<IsoViewport> {
-  const paddingX = options.paddingX ?? 60;
-  const paddingY = options.paddingY ?? 40;
-  const maxScale = options.maxScale ?? 42;
+  const paddingX = options.paddingX ?? 48;
+  const paddingY = options.paddingY ?? 34;
+  const maxScale = options.maxScale ?? 52;
   const minZ = bounds.minZ ?? 0;
   const maxZ = bounds.maxZ ?? 0;
 
@@ -185,21 +240,27 @@ export type CuboidGeometry = {
   left: string;
   right: string;
   outline: string;
+  outlinePoints: Point2D[];
+  roundedOutline: string;
+  roundedShadow: string;
+  bevelTopRidge: string;
   shadow: string;
+  bbox: Rect2D;
   centerTop: Point2D;
   frontTop: Point2D;
   frontBottom: Point2D;
 };
 
 /**
- * Calcule les 3 faces visibles (dessus, gauche, droite), la silhouette externe
- * et l'ombre au sol d'un parallélépipède [x, x+dx] × [y, y+dy] × [z, z+dz].
+ * Calcule les 3 faces visibles (dessus, gauche, droite), la silhouette externe arrondie,
+ * le biseau lumineux interne et l'ombre au sol d'un parallélépipède.
  */
 export function getCuboidFaces(
   pos: IsoPoint3D,
   size: IsoSize3D,
   viewport: IsoViewport = {},
-  shadowDropZ?: number
+  shadowDropZ?: number,
+  cornerRadius = 11
 ): CuboidGeometry {
   const x = pos.x;
   const y = pos.y;
@@ -217,9 +278,11 @@ export function getCuboidFaces(
   const p110 = projectIso({ x: x + dx, y: y + dy, z }, viewport); // avant-bas
   const p010 = projectIso({ x, y: y + dy, z }, viewport); // gauche-bas
 
-  // Ombre portée sur le plan de pose (par défaut z = shadowDropZ ?? z)
+  const outlinePoints = [p001, p101, p100, p110, p010, p011];
+
+  // Ombre portée sur le plan de pose
   const sz = shadowDropZ ?? z;
-  const shadowOffset = 0.1;
+  const shadowOffset = 0.11;
   const s00 = projectIso(
     { x: x + shadowOffset, y: y + shadowOffset, z: sz },
     viewport
@@ -236,22 +299,149 @@ export function getCuboidFaces(
     { x: x + shadowOffset, y: y + dy + shadowOffset, z: sz },
     viewport
   );
+  const shadowPts = [s00, s10, s11, s01];
 
   const centerTop = projectIso(
     { x: x + dx / 2, y: y + dy / 2, z: z + dz },
     viewport
   );
 
+  const bbox: Rect2D = {
+    minX: p011.x,
+    maxX: p101.x,
+    minY: p001.y,
+    maxY: p110.y,
+  };
+
   return {
     top: pointsToSvg([p001, p101, p111, p011]),
     left: pointsToSvg([p011, p111, p110, p010]),
     right: pointsToSvg([p111, p101, p100, p110]),
-    outline: pointsToSvg([p001, p101, p100, p110, p010, p011]),
-    shadow: pointsToSvg([s00, s10, s11, s01]),
+    outline: pointsToSvg(outlinePoints),
+    outlinePoints,
+    roundedOutline: roundedPolygonPath(outlinePoints, cornerRadius),
+    roundedShadow: roundedPolygonPath(shadowPts, cornerRadius * 0.8),
+    bevelTopRidge: `M ${p011.x.toFixed(2)} ${p011.y.toFixed(
+      2
+    )} L ${p111.x.toFixed(2)} ${p111.y.toFixed(2)} L ${p101.x.toFixed(
+      2
+    )} ${p101.y.toFixed(2)}`,
+    shadow: pointsToSvg(shadowPts),
+    bbox,
     centerTop,
     frontTop: p111,
     frontBottom: p110,
   };
+}
+
+/**
+ * Intersection du segment [inside -> toward] avec le contour d'un polygone,
+ * suivie d'un léger retrait externe `gapPx` pour arrêter proprement les flèches
+ * juste devant la bordure extérieure du cube.
+ */
+export function clipRayExitPolygon(
+  inside: Point2D,
+  toward: Point2D,
+  poly: ReadonlyArray<Point2D>,
+  gapPx = 6
+): Point2D | null {
+  const rx = toward.x - inside.x;
+  const ry = toward.y - inside.y;
+  const totalLen = Math.hypot(rx, ry);
+  if (totalLen < 1) return null;
+
+  let bestT: number | null = null;
+  const n = poly.length;
+
+  for (let i = 0; i < n; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % n];
+    const sx = b.x - a.x;
+    const sy = b.y - a.y;
+
+    const denom = rx * sy - ry * sx;
+    if (Math.abs(denom) < 1e-6) continue;
+
+    const qpx = a.x - inside.x;
+    const qpy = a.y - inside.y;
+    const t = (qpx * sy - qpy * sx) / denom;
+    const u = (qpx * ry - qpy * rx) / denom;
+
+    if (t >= 0 && t <= 1 && u >= -1e-4 && u <= 1 + 1e-4) {
+      if (bestT === null || t > bestT) {
+        bestT = t;
+      }
+    }
+  }
+
+  if (bestT === null) return null;
+
+  const advance = Math.min(totalLen * 0.82, bestT * totalLen + gapPx);
+  return {
+    x: inside.x + (rx / totalLen) * advance,
+    y: inside.y + (ry / totalLen) * advance,
+  };
+}
+
+export function rectsOverlap(a: Rect2D, b: Rect2D, margin = 0): boolean {
+  return (
+    a.minX - margin < b.maxX &&
+    a.maxX + margin > b.minX &&
+    a.minY - margin < b.maxY &&
+    a.maxY + margin > b.minY
+  );
+}
+
+export function pointToSegmentDist(p: Point2D, a: Point2D, b: Point2D): number {
+  const vx = b.x - a.x;
+  const vy = b.y - a.y;
+  const lenSq = vx * vx + vy * vy;
+  if (lenSq < 1e-6) return Math.hypot(p.x - a.x, p.y - a.y);
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / lenSq));
+  return Math.hypot(p.x - (a.x + t * vx), p.y - (a.y + t * vy));
+}
+
+export function segmentsProperlyIntersect(
+  p1: Point2D,
+  p2: Point2D,
+  q1: Point2D,
+  q2: Point2D
+): boolean {
+  const ccw = (a: Point2D, b: Point2D, c: Point2D) =>
+    (c.y - a.y) * (b.x - a.x) > (b.y - a.y) * (c.x - a.x);
+  return (
+    ccw(p1, q1, q2) !== ccw(p2, q1, q2) && ccw(p1, p2, q1) !== ccw(p1, p2, q2)
+  );
+}
+
+export function rectOverlapsSegment(
+  rect: Rect2D,
+  a: Point2D,
+  b: Point2D,
+  margin = 6
+): boolean {
+  const r: Rect2D = {
+    minX: rect.minX - margin,
+    maxX: rect.maxX + margin,
+    minY: rect.minY - margin,
+    maxY: rect.maxY + margin,
+  };
+  if (
+    (a.x >= r.minX && a.x <= r.maxX && a.y >= r.minY && a.y <= r.maxY) ||
+    (b.x >= r.minX && b.x <= r.maxX && b.y >= r.minY && b.y <= r.maxY)
+  ) {
+    return true;
+  }
+  const c1 = { x: r.minX, y: r.minY };
+  const c2 = { x: r.maxX, y: r.minY };
+  const c3 = { x: r.maxX, y: r.maxY };
+  const c4 = { x: r.minX, y: r.maxY };
+  return (
+    segmentsProperlyIntersect(a, b, c1, c2) ||
+    segmentsProperlyIntersect(a, b, c2, c3) ||
+    segmentsProperlyIntersect(a, b, c3, c4) ||
+    segmentsProperlyIntersect(a, b, c4, c1)
+  );
 }
 
 /**
@@ -300,4 +490,3 @@ export function resolveElementState(
   }
   return "hidden";
 }
-

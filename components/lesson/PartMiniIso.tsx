@@ -35,9 +35,9 @@ export const PartMiniIso = React.memo(function PartMiniIso({
         <>
           <IsoPlatform x={-1.5} y={-1.5} z={0} dx={3.0} dy={3.0} dz={0.28} tone="hardware" />
           <IsoPlatform x={-1.3} y={-1.3} z={0.3} dx={2.6} dy={2.6} dz={0.26} tone="hypervisor" />
-          <IsoCube x={-1.1} y={-1.05} z={0.58} dx={1.0} dy={1.0} dz={0.95} tone="vm" elevateOnActive={false} />
-          <IsoCube x={0.15} y={-1.05} z={0.58} dx={1.0} dy={1.0} dz={0.95} tone="vm" elevateOnActive={false} />
-          <IsoCube x={-0.45} y={0.2} z={0.58} dx={1.05} dy={1.0} dz={0.9} tone="container" elevateOnActive={false} />
+          <IsoCube x={-1.1} y={-1.05} z={0.58} dx={1.0} dy={1.0} dz={0.95} tone="vm" icon="none" elevateOnActive={false} />
+          <IsoCube x={0.15} y={-1.05} z={0.58} dx={1.0} dy={1.0} dz={0.95} tone="vm" icon="none" elevateOnActive={false} />
+          <IsoCube x={-0.45} y={0.2} z={0.58} dx={1.05} dy={1.0} dz={0.9} tone="container" icon="none" elevateOnActive={false} />
         </>
       )}
 
@@ -72,8 +72,8 @@ export const PartMiniIso = React.memo(function PartMiniIso({
       {partSlug === "reseau-virtuel" && (
         <>
           <IsoPlatform x={-1.6} y={-1.5} z={0} dx={3.2} dy={3.0} dz={0.24} tone="hardware" dashed />
-          <IsoCube x={-1.35} y={0.15} z={0.26} dx={1.05} dy={1.05} dz={0.95} tone="container" elevateOnActive={false} />
-          <IsoCube x={0.35} y={-1.25} z={0.26} dx={1.1} dy={1.1} dz={1.1} tone="network" elevateOnActive={false} />
+          <IsoCube x={-1.35} y={0.15} z={0.26} dx={1.05} dy={1.05} dz={0.95} tone="container" icon="none" elevateOnActive={false} />
+          <IsoCube x={0.35} y={-1.25} z={0.26} dx={1.1} dy={1.1} dz={1.1} tone="network" icon="none" elevateOnActive={false} />
           <IsoLink
             from={{ x: -0.3, y: 0.65, z: 0.8 }}
             to={{ x: 0.35, y: -0.65, z: 0.85 }}
@@ -85,9 +85,9 @@ export const PartMiniIso = React.memo(function PartMiniIso({
       {partSlug === "cloud" && (
         <>
           <IsoPlatform x={-1.6} y={-1.6} z={0} dx={3.2} dy={3.2} dz={0.22} tone="vm" dashed />
-          <IsoCube x={-1.3} y={-1.3} z={0.24} dx={1.0} dy={1.0} dz={1.15} tone="vm" elevateOnActive={false} />
-          <IsoCube x={0.25} y={-1.3} z={0.24} dx={1.0} dy={1.0} dz={1.15} tone="vm" elevateOnActive={false} />
-          <IsoCube x={-0.5} y={0.25} z={0.24} dx={1.15} dy={1.05} dz={0.95} tone="ok" elevateOnActive={false} />
+          <IsoCube x={-1.3} y={-1.3} z={0.24} dx={1.0} dy={1.0} dz={1.15} tone="vm" icon="none" elevateOnActive={false} />
+          <IsoCube x={0.25} y={-1.3} z={0.24} dx={1.0} dy={1.0} dz={1.15} tone="vm" icon="none" elevateOnActive={false} />
+          <IsoCube x={-0.5} y={0.25} z={0.24} dx={1.15} dy={1.05} dz={0.95} tone="ok" icon="none" elevateOnActive={false} />
         </>
       )}
     </IsoCanvas>

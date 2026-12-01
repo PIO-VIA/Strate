@@ -1,7 +1,15 @@
 "use client";
 
-import React, { createContext, useContext, useId, useMemo } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { useReducedMotion } from "motion/react";
 import {
   centerIsoBoundsAtScale,
   COS_30,
@@ -10,6 +18,7 @@ import {
   SIN_30,
   type IsoBounds3D,
   type IsoViewport,
+  type Rect2D,
 } from "@/lib/iso";
 
 type IsoContextValue = {
@@ -41,10 +50,10 @@ export type IsoCanvasProps = {
   scale?: number;
   originX?: number;
   originY?: number;
-  /** Boîte englobante 3D globale de la scène (calcule automatiquement l'échelle et le centrage) */
   bounds?: IsoBounds3D;
-  /** Sous-boîte 3D active à centrer dynamiquement au milieu du canevas à échelle constante */
   focusBounds?: IsoBounds3D;
+  cameraRect?: Rect2D;
+  minViewWidth?: number;
   paddingX?: number;
   paddingY?: number;
   maxScale?: number;
@@ -65,17 +74,49 @@ const LEGEND_FILL: Record<IsoLegendItem["tone"], string> = {
   encap: "var(--iso-hv-left)",
 };
 
+function bounds3DToPixelRect(
+  b: IsoBounds3D,
+  vp: Required<IsoViewport>
+): Rect2D {
+  const minZ = b.minZ ?? 0;
+  const maxZ = b.maxZ ?? 0;
+  const uMin = (b.minX - b.maxY) * COS_30;
+  const uMax = (b.maxX - b.minY) * COS_30;
+  const vMin = (b.minX + b.minY) * SIN_30 - maxZ;
+  const vMax = (b.maxX + b.maxY) * SIN_30 - minZ;
+
+  return {
+    minX: vp.originX + uMin * vp.scale,
+    maxX: vp.originX + uMax * vp.scale,
+    minY: vp.originY + vMin * vp.scale,
+    maxY: vp.originY + vMax * vp.scale,
+  };
+}
+
+function parseViewBox(
+  attr: string | null
+): [number, number, number, number] | null {
+  if (!attr) return null;
+  const parts = attr.trim().split(/\s+/).map(Number);
+  if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) {
+    return null;
+  }
+  return [parts[0], parts[1], parts[2], parts[3]];
+}
+
 export const IsoCanvas = React.memo(function IsoCanvas({
   width = 840,
-  height = 420,
+  height = 460,
   scale,
   originX,
   originY,
   bounds,
   focusBounds,
-  paddingX = 64,
-  paddingY = 38,
-  maxScale = 42,
+  cameraRect,
+  minViewWidth,
+  paddingX = 42,
+  paddingY = 30,
+  maxScale = 46,
   title,
   description,
   gridStep = 1,
@@ -87,6 +128,7 @@ export const IsoCanvas = React.memo(function IsoCanvas({
 }: IsoCanvasProps) {
   const uid = useId().replace(/:/g, "");
   const prefersReduced = useReducedMotion() ?? false;
+  const svgRef = useRef<SVGSVGElement | null>(null);
 
   const viewport = useMemo<Required<IsoViewport>>(() => {
     if (bounds) {
@@ -113,26 +155,101 @@ export const IsoCanvas = React.memo(function IsoCanvas({
     return {
       scale: scale ?? DEFAULT_ISO_SCALE,
       originX: originX ?? width / 2,
-      originY: originY ?? Math.round(height * 0.55),
+      originY: originY ?? Math.round(height * 0.54),
     };
   }, [bounds, width, height, paddingX, paddingY, maxScale, scale, originX, originY]);
 
-  // Translation douce pour garder les éléments visibles centrés à chaque étape sans changer l'échelle
-  const cameraShift = useMemo(() => {
-    if (!focusBounds) {
-      return { x: 0, y: 0 };
+  const targetViewBox = useMemo<[number, number, number, number]>(() => {
+    const rect: Rect2D | null =
+      cameraRect ??
+      (focusBounds
+        ? bounds3DToPixelRect(focusBounds, viewport)
+        : bounds
+          ? bounds3DToPixelRect(bounds, viewport)
+          : null);
+
+    if (!rect || width < 220) {
+      return [0, 0, width, height];
     }
-    const targetOrigin = centerIsoBoundsAtScale(
-      focusBounds,
-      width,
-      height,
-      viewport.scale
-    );
-    return {
-      x: targetOrigin.originX - viewport.originX,
-      y: targetOrigin.originY - viewport.originY,
+
+    const aspect = width / height;
+    const rawW = Math.max(40, rect.maxX - rect.minX + 2 * paddingX);
+    const rawH = Math.max(40, rect.maxY - rect.minY + 2 * paddingY);
+
+    // Zoom caméra rapproché jusqu'à ~2.6x sur les scènes avec 1 seul serveur/cube
+    const floorW = minViewWidth ?? Math.round(width * 0.38);
+    const vbW = Math.max(floorW, rawW, rawH * aspect);
+    const vbH = vbW / aspect;
+
+    const cx = (rect.minX + rect.maxX) / 2;
+    const cy = (rect.minY + rect.maxY) / 2;
+
+    return [cx - vbW / 2, cy - vbH / 2, vbW, vbH];
+  }, [
+    cameraRect,
+    focusBounds,
+    bounds,
+    viewport,
+    width,
+    height,
+    paddingX,
+    paddingY,
+    minViewWidth,
+  ]);
+
+  const targetVbString = `${targetViewBox[0].toFixed(2)} ${targetViewBox[1].toFixed(
+    2
+  )} ${targetViewBox[2].toFixed(2)} ${targetViewBox[3].toFixed(2)}`;
+
+  const [initialViewBox] = useState<string>(targetVbString);
+
+  // Interpolation rAF fiable à 60 fps sur le viewBox SVG natif
+  useEffect(() => {
+    const svgEl = svgRef.current;
+    if (!svgEl) return;
+
+    const current = parseViewBox(svgEl.getAttribute("viewBox"));
+    if (prefersReduced || !current) {
+      svgEl.setAttribute("viewBox", targetVbString);
+      return;
+    }
+
+    const [sx, sy, sw, sh] = current;
+    const [tx, ty, tw, th] = targetViewBox;
+
+    if (
+      Math.abs(sx - tx) < 0.5 &&
+      Math.abs(sy - ty) < 0.5 &&
+      Math.abs(sw - tw) < 0.5 &&
+      Math.abs(sh - th) < 0.5
+    ) {
+      svgEl.setAttribute("viewBox", targetVbString);
+      return;
+    }
+
+    const durationMs = 400;
+    const startTime = performance.now();
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - startTime) / durationMs);
+      const ease = 1 - Math.pow(1 - t, 3);
+      const nx = sx + (tx - sx) * ease;
+      const ny = sy + (ty - sy) * ease;
+      const nw = sw + (tw - sw) * ease;
+      const nh = sh + (th - sh) * ease;
+      svgEl.setAttribute(
+        "viewBox",
+        `${nx.toFixed(2)} ${ny.toFixed(2)} ${nw.toFixed(2)} ${nh.toFixed(2)}`
+      );
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      }
     };
-  }, [focusBounds, width, height, viewport]);
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [targetViewBox, targetVbString, prefersReduced]);
 
   const ctxValue = useMemo<IsoContextValue>(
     () => ({
@@ -142,12 +259,9 @@ export const IsoCanvas = React.memo(function IsoCanvas({
     [viewport, prefersReduced]
   );
 
-  // Dimensions exactes d'une maille losange à ±30°
   const tileW = 2 * COS_30 * gridStep * viewport.scale;
   const tileH = 2 * SIN_30 * gridStep * viewport.scale;
   const patternId = `iso-grid-${uid}`;
-  const maskId = `iso-fade-${uid}`;
-  const gradId = `iso-rad-${uid}`;
 
   return (
     <div
@@ -166,7 +280,8 @@ export const IsoCanvas = React.memo(function IsoCanvas({
 
       <IsoContext.Provider value={ctxValue}>
         <svg
-          viewBox={`0 0 ${width} ${height}`}
+          ref={svgRef}
+          viewBox={initialViewBox}
           role="img"
           aria-label={title}
           className="block h-auto w-full select-none"
@@ -180,8 +295,8 @@ export const IsoCanvas = React.memo(function IsoCanvas({
               width={tileW}
               height={tileH}
               patternUnits="userSpaceOnUse"
-              x={(viewport.originX + cameraShift.x) % tileW}
-              y={(viewport.originY + cameraShift.y) % tileH}
+              x={viewport.originX % tileW}
+              y={viewport.originY % tileH}
             >
               <path
                 d={`M 0 ${(tileH / 2).toFixed(2)} L ${(tileW / 2).toFixed(
@@ -191,40 +306,20 @@ export const IsoCanvas = React.memo(function IsoCanvas({
                 ).toFixed(2)} ${tileH.toFixed(2)} Z`}
                 fill="none"
                 stroke="var(--iso-grid)"
-                strokeWidth="1"
+                strokeWidth="1.05"
               />
             </pattern>
-
-            <radialGradient id={gradId} cx="50%" cy="50%" r="54%">
-              <stop offset="0%" stopColor="white" stopOpacity="1" />
-              <stop offset="72%" stopColor="white" stopOpacity="0.88" />
-              <stop offset="100%" stopColor="white" stopOpacity="0.1" />
-            </radialGradient>
-
-            <mask id={maskId}>
-              <rect width={width} height={height} fill={`url(#${gradId})`} />
-            </mask>
           </defs>
 
-          {/* Grille de sol isométrique à fondu périphérique */}
           <rect
-            width={width}
-            height={height}
+            x={-2800}
+            y={-2800}
+            width={6800}
+            height={6800}
             fill={`url(#${patternId})`}
-            mask={`url(#${maskId})`}
           />
 
-          <motion.g
-            initial={false}
-            animate={{ x: cameraShift.x, y: cameraShift.y }}
-            transition={
-              prefersReduced
-                ? { duration: 0 }
-                : { duration: 0.36, ease: [0.22, 1, 0.36, 1] }
-            }
-          >
-            {children}
-          </motion.g>
+          {children}
         </svg>
       </IsoContext.Provider>
 

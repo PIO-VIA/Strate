@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useId, useMemo } from "react";
 import { motion } from "motion/react";
 import {
   getCuboidFaces,
@@ -32,7 +32,7 @@ export const IsoPlatform = React.memo(function IsoPlatform({
   z = 0,
   dx,
   dy,
-  dz = 0.28,
+  dz = 0.3,
   tone = "hardware",
   state = "active",
   label,
@@ -42,16 +42,25 @@ export const IsoPlatform = React.memo(function IsoPlatform({
   elevateOnActive = false,
 }: IsoPlatformProps) {
   const { viewport, reducedMotion } = useIsoContext();
+  const uid = useId().replace(/:/g, "");
+  const clipId = `iso-plat-clip-${uid}`;
 
   const faces = useMemo(
-    () => getCuboidFaces({ x, y, z }, { dx, dy, dz }, viewport, shadowDropZ),
+    () =>
+      getCuboidFaces(
+        { x, y, z },
+        { dx, dy, dz },
+        viewport,
+        shadowDropZ,
+        8.5
+      ),
     [x, y, z, dx, dy, dz, viewport, shadowDropZ]
   );
 
   const colors = TONE_VARS[tone];
   const isHidden = state === "hidden";
   const targetOpacity =
-    state === "hidden" ? 0 : state === "attenuated" ? 0.36 : 1;
+    state === "hidden" ? 0 : state === "attenuated" ? 0.38 : 1;
   const targetY =
     reducedMotion
       ? 0
@@ -73,61 +82,80 @@ export const IsoPlatform = React.memo(function IsoPlatform({
       style={{ pointerEvents: isHidden ? "none" : "auto" }}
       aria-hidden={isHidden}
     >
+      <defs>
+        <clipPath id={clipId}>
+          <path d={faces.roundedOutline} />
+        </clipPath>
+      </defs>
+
       {/* Ombre de contact au sol */}
-      <polygon points={faces.shadow} fill="var(--iso-contact-shadow)" />
+      <path d={faces.roundedShadow} fill="var(--iso-contact-shadow)" />
 
       {/* Halo subtil lorsque la dalle est active et surélevée */}
       {state === "active" && elevateOnActive && (
-        <polygon
-          points={faces.outline}
+        <path
+          d={faces.roundedOutline}
           fill="none"
           stroke="var(--iso-glow)"
-          strokeWidth={4}
+          strokeWidth={4.5}
           strokeLinejoin="round"
         />
       )}
 
-      {/* Face gauche */}
-      <polygon
-        points={faces.left}
-        fill={colors.left}
-        stroke="var(--iso-stroke)"
-        strokeWidth={1.5}
-        strokeLinejoin="round"
-        strokeDasharray={dashed ? "5 3" : undefined}
-      />
+      <g clipPath={`url(#${clipId})`}>
+        <polygon
+          points={faces.left}
+          fill={colors.left}
+          stroke={colors.left}
+          strokeWidth={0.7}
+          strokeLinejoin="round"
+        />
+        <polygon
+          points={faces.right}
+          fill={colors.right}
+          stroke={colors.right}
+          strokeWidth={0.7}
+          strokeLinejoin="round"
+        />
+        <polygon
+          points={faces.top}
+          fill={colors.top}
+          stroke={colors.top}
+          strokeWidth={0.7}
+          strokeLinejoin="round"
+        />
+        {!dashed && (
+          <path
+            d={faces.bevelTopRidge}
+            fill="none"
+            stroke="var(--iso-bevel)"
+            strokeWidth={1.8}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        )}
+      </g>
 
-      {/* Face droite */}
-      <polygon
-        points={faces.right}
-        fill={colors.right}
+      <path
+        d={faces.roundedOutline}
+        fill="none"
         stroke="var(--iso-stroke)"
-        strokeWidth={1.5}
+        strokeWidth={1.8}
         strokeLinejoin="round"
-        strokeDasharray={dashed ? "5 3" : undefined}
-      />
-
-      {/* Face supérieure */}
-      <polygon
-        points={faces.top}
-        fill={colors.top}
-        stroke="var(--iso-stroke)"
-        strokeWidth={1.5}
-        strokeLinejoin="round"
-        strokeDasharray={dashed ? "5 3" : undefined}
+        strokeDasharray={dashed ? "6 4" : undefined}
       />
 
       {(label || sublabel) && (
         <g
           transform={`translate(${faces.frontBottom.x.toFixed(2)}, ${(
-            faces.frontBottom.y + 15
+            faces.frontBottom.y + 16
           ).toFixed(2)})`}
         >
           {label && (
             <text
               textAnchor="middle"
               fill="var(--fg)"
-              className="font-mono text-[11px] font-semibold"
+              className="font-mono text-[11.5px] font-bold"
             >
               {label}
             </text>
@@ -147,4 +175,3 @@ export const IsoPlatform = React.memo(function IsoPlatform({
     </motion.g>
   );
 });
-

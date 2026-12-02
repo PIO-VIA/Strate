@@ -454,6 +454,119 @@ export function isoDepthKey(pos: IsoPoint3D, size?: Partial<IsoSize3D>): number 
   return (cx + cy) * 100 + cz;
 }
 
+export type IsoSortableBox = {
+  x: number;
+  y: number;
+  z: number;
+  dx: number;
+  dy: number;
+  dz: number;
+};
+
+/**
+ * Tri topologique du peintre isométrique exact pour boîtes 3D alignées sur les axes :
+ * garantit qu'aucune dalle inférieure (zMax <= zMin) ou bloc arrière ne soit dessiné
+ * par-dessus un volume posé au-dessus ou devant lui.
+ */
+export function sortIsoVolumes<T extends IsoSortableBox>(items: ReadonlyArray<T>): T[] {
+  const n = items.length;
+  if (n <= 1) return [...items];
+
+  const eps = 0.03;
+  const boxes = items.map((item, idx) => {
+    const x0 = item.x;
+    const x1 = item.x + item.dx;
+    const y0 = item.y;
+    const y1 = item.y + item.dy;
+    const z0 = item.z;
+    const z1 = item.z + item.dz;
+    return {
+      idx,
+      x0,
+      x1,
+      y0,
+      y1,
+      z0,
+      z1,
+      uMin: x0 - y1,
+      uMax: x1 - y0,
+      vMin: (x0 + y0) * 0.5 - z1,
+      vMax: (x1 + y1) * 0.5 - z0,
+      tie: (x0 + x1 + y0 + y1) * 50 + (z0 + z1) * 0.5,
+    };
+  });
+
+  const adj: number[][] = Array.from({ length: n }, () => []);
+  const inDegree = new Int32Array(n);
+
+  for (let i = 0; i < n; i++) {
+    const a = boxes[i];
+    for (let j = i + 1; j < n; j++) {
+      const b = boxes[j];
+      // Ne crée de contrainte d'ordre que si les projections 2D peuvent se recouvrir
+      const overlaps2D =
+        a.uMin < b.uMax - 0.01 &&
+        b.uMin < a.uMax - 0.01 &&
+        a.vMin < b.vMax - 0.01 &&
+        b.vMin < a.vMax - 0.01;
+      if (!overlaps2D) continue;
+
+      if (a.z1 <= b.z0 + eps) {
+        adj[i].push(j);
+        inDegree[j]++;
+      } else if (b.z1 <= a.z0 + eps) {
+        adj[j].push(i);
+        inDegree[i]++;
+      } else if (a.x1 <= b.x0 + eps) {
+        adj[i].push(j);
+        inDegree[j]++;
+      } else if (b.x1 <= a.x0 + eps) {
+        adj[j].push(i);
+        inDegree[i]++;
+      } else if (a.y1 <= b.y0 + eps) {
+        adj[i].push(j);
+        inDegree[j]++;
+      } else if (b.y1 <= a.y0 + eps) {
+        adj[j].push(i);
+        inDegree[i]++;
+      }
+    }
+  }
+
+  // Tri de Kahn avec départage par profondeur isométrique
+  const ready: number[] = [];
+  for (let i = 0; i < n; i++) {
+    if (inDegree[i] === 0) ready.push(i);
+  }
+  const result: T[] = [];
+  const used = new Uint8Array(n);
+
+  while (ready.length > 0) {
+    ready.sort((ia, ib) => boxes[ia].tie - boxes[ib].tie);
+    const curr = ready.shift()!;
+    used[curr] = 1;
+    result.push(items[curr]);
+    for (const next of adj[curr]) {
+      inDegree[next]--;
+      if (inDegree[next] === 0) {
+        ready.push(next);
+      }
+    }
+  }
+
+  // Sécurité si jamais des boîtes s'entrecroisaient physiquement
+  if (result.length < n) {
+    const remaining = boxes
+      .filter((b) => !used[b.idx])
+      .sort((a, b) => a.tie - b.tie);
+    for (const b of remaining) {
+      result.push(items[b.idx]);
+    }
+  }
+
+  return result;
+}
+
 /**
  * Calcule l'ensemble des ids ayant été activés au moins une fois jusqu'à `upToIndex` inclus.
  */

@@ -18,12 +18,12 @@ import {
   computeActiveHistory,
   DEFAULT_ISO_SCALE,
   getCuboidFaces,
-  isoDepthKey,
   projectIso,
   rectOverlapsSegment,
   rectsOverlap,
   resolveElementState,
   segmentsProperlyIntersect,
+  sortIsoVolumes,
   TONE_VARS,
   type CuboidGeometry,
   type ElementState,
@@ -471,32 +471,53 @@ export const SceneRenderer = React.memo(function SceneRenderer({
 
   const sortedVolumes = useMemo(() => {
     type VolumeEntry =
-      | { kind: "platform"; item: BlueprintPlatform; depth: number }
-      | { kind: "cube"; item: BlueprintCube; depth: number };
+      | {
+          kind: "platform";
+          item: BlueprintPlatform;
+          x: number;
+          y: number;
+          z: number;
+          dx: number;
+          dy: number;
+          dz: number;
+        }
+      | {
+          kind: "cube";
+          item: BlueprintCube;
+          x: number;
+          y: number;
+          z: number;
+          dx: number;
+          dy: number;
+          dz: number;
+        };
 
     const list: VolumeEntry[] = [];
     for (const p of blueprint.platforms ?? []) {
       list.push({
         kind: "platform",
         item: p,
-        depth: isoDepthKey(
-          { x: p.x, y: p.y, z: p.z ?? 0 },
-          { dx: p.dx, dy: p.dy, dz: p.dz ?? 0.3 }
-        ),
+        x: p.x,
+        y: p.y,
+        z: p.z ?? 0,
+        dx: p.dx,
+        dy: p.dy,
+        dz: p.dz ?? 0.3,
       });
     }
     for (const c of blueprint.cubes ?? []) {
       list.push({
         kind: "cube",
         item: c,
-        depth: isoDepthKey(
-          { x: c.x, y: c.y, z: c.z ?? 0 },
-          { dx: c.dx ?? 1.7, dy: c.dy ?? 1.7, dz: c.dz ?? 1.38 }
-        ),
+        x: c.x,
+        y: c.y,
+        z: c.z ?? 0,
+        dx: c.dx ?? 1.7,
+        dy: c.dy ?? 1.7,
+        dz: c.dz ?? 1.38,
       });
     }
-    list.sort((a, b) => a.depth - b.depth);
-    return list;
+    return sortIsoVolumes(list);
   }, [blueprint.platforms, blueprint.cubes]);
 
   const clipPolylineEndpoints = useMemo(() => {

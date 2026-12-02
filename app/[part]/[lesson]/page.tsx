@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
@@ -28,8 +29,20 @@ export async function generateMetadata(
   };
 }
 
-export default async function LessonPage(props: PageProps<"/[part]/[lesson]">) {
-  const { part: partSlug, lesson: lessonSlug } = await props.params;
+function LessonShellFallback() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-[var(--bg)] font-mono text-xs text-[var(--fg-muted)]">
+      Chargement de la leçon…
+    </div>
+  );
+}
+
+async function LessonContent({
+  params,
+}: {
+  params: PageProps<"/[part]/[lesson]">["params"];
+}) {
+  const { part: partSlug, lesson: lessonSlug } = await params;
   const found = findPartAndLesson(partSlug, lessonSlug);
 
   if (!found) {
@@ -50,3 +63,10 @@ export default async function LessonPage(props: PageProps<"/[part]/[lesson]">) {
   );
 }
 
+export default function LessonPage(props: PageProps<"/[part]/[lesson]">) {
+  return (
+    <Suspense fallback={<LessonShellFallback />}>
+      <LessonContent params={props.params} />
+    </Suspense>
+  );
+}

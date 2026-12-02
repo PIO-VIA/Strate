@@ -9,6 +9,7 @@ import {
   type SceneBlueprint,
 } from "@/components/iso/SceneRenderer";
 import { PduInspector } from "@/components/lesson/PduInspector";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import type { Step } from "@/content/types";
 import type { IsoBounds3D, IsoTone } from "@/lib/iso";
@@ -373,16 +374,17 @@ export function PrimitivesDemo() {
           <div className="flex items-center gap-3">
             <NextLink
               href="/"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--accent)] font-mono text-xs font-bold text-[var(--accent-fg)]"
+              aria-label="Accueil du cours"
+              className="inline-flex items-center rounded-lg focus-visible:outline-2 focus-visible:outline-[var(--border-strong)]"
             >
-              ISO
+              <BrandLogo size={34} />
             </NextLink>
             <div>
-              <p className="font-mono text-sm font-bold tracking-tight">
-                Banc d&apos;essai{" "}
+              <p className="font-mono text-sm font-bold tracking-tight flex items-center gap-1.5">
                 <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[var(--accent-fg)]">
-                  Isométrique
+                  Strate
                 </span>
+                <span>· Labo Isométrique</span>
               </p>
               <p className="font-mono text-[11px] text-[var(--fg-muted)]">
                 Zoom adaptatif · Cubes arrondis à icônes · Flèches découpées aux bords

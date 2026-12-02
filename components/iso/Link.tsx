@@ -19,6 +19,10 @@ export type IsoLinkProps = {
   screenPoints?: ReadonlyArray<Point2D>;
   /** Position 2D optimale anti-collision pour l'étiquette du lien */
   screenLabelPos?: Point2D;
+  /** Masque la bulle texte directement sur la flèche (affichée dans la légende en dessous) */
+  hideInlineLabel?: boolean;
+  /** Trace une courbe lissée passant près du point intermédiaire (utile pour les arcs externes empilés) */
+  curved?: boolean;
   state?: ElementState;
   dashed?: boolean;
   bidirectional?: boolean;
@@ -62,6 +66,8 @@ export const Link = React.memo(function Link({
   via,
   screenPoints,
   screenLabelPos,
+  hideInlineLabel = false,
+  curved = false,
   state = "active",
   dashed = false,
   bidirectional = false,
@@ -78,7 +84,6 @@ export const Link = React.memo(function Link({
     return all3d.map((p) => projectIso(p, viewport));
   }, [screenPoints, from, via, to, viewport]);
 
-  // Raccourcit légèrement le trait sous la pointe de flèche pour un sommet net
   const linePts = useMemo(() => {
     if (pts.length < 2) return pts;
     const copy = [...pts];
@@ -95,15 +100,19 @@ export const Link = React.memo(function Link({
     return copy;
   }, [pts, arrowEnd, bidirectional]);
 
-  const pathD = useMemo(
-    () =>
-      linePts
-        .map(
-          (p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(2)} ${p.y.toFixed(2)}`
-        )
-        .join(" "),
-    [linePts]
-  );
+  const pathD = useMemo(() => {
+    if (curved && linePts.length === 3) {
+      const [p0, ctrl, p2] = linePts;
+      return `M ${p0.x.toFixed(2)} ${p0.y.toFixed(2)} Q ${ctrl.x.toFixed(
+        2
+      )} ${ctrl.y.toFixed(2)} ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
+    }
+    return linePts
+      .map(
+        (p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(2)} ${p.y.toFixed(2)}`
+      )
+      .join(" ");
+  }, [linePts, curved]);
 
   const endArrow = useMemo(() => {
     if (!arrowEnd || pts.length < 2) return null;
@@ -123,7 +132,6 @@ export const Link = React.memo(function Link({
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const len = Math.max(1, Math.hypot(dx, dy));
-    // Décalage perpendiculaire vers le haut de l'écran pour ne pas masquer le trait de flèche
     let nx = -dy / len;
     let ny = dx / len;
     if (ny > 0) {
@@ -142,7 +150,7 @@ export const Link = React.memo(function Link({
   const strokeColor =
     state === "active" ? "var(--iso-link)" : "var(--iso-link-muted)";
 
-  const pillW = label ? Math.max(48, Math.round(label.length * 6.7 + 16)) : 0;
+  const pillW = label ? Math.max(48, Math.round(label.length * 6.9 + 18)) : 0;
 
   return (
     <motion.g
@@ -165,7 +173,7 @@ export const Link = React.memo(function Link({
       {endArrow && <polygon points={endArrow} fill={strokeColor} />}
       {startArrow && <polygon points={startArrow} fill={strokeColor} />}
 
-      {label && (
+      {label && !hideInlineLabel && (
         <g
           transform={`translate(${defaultLabelPos.x.toFixed(
             2

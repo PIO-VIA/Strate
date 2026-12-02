@@ -280,8 +280,7 @@ export const IsoCube = React.memo(function IsoCube({
 
   const colors = TONE_VARS[tone];
   const isHidden = state === "hidden";
-  const targetOpacity =
-    state === "hidden" ? 0 : state === "attenuated" ? 0.38 : 1;
+  const contentOpacity = state === "attenuated" ? 0.45 : 1;
   const targetY =
     reducedMotion
       ? 0
@@ -316,13 +315,13 @@ export const IsoCube = React.memo(function IsoCube({
           : 12.2;
   const subFontSize = cubePixelWidth < 95 ? 8.2 : 9.4;
 
-  // N'affiche le badge flottant que si le cube est assez large pour ne pas chevaucher le losange
-  const showBadge = Boolean(badge) && cubePixelWidth >= 96;
+  // Les pastilles numérotées + la légende sous le schéma remplacent les badges flottants au-dessus des cubes
+  const showBadge = false && Boolean(badge) && cubePixelWidth >= 96;
 
   return (
     <motion.g
       initial={false}
-      animate={{ opacity: targetOpacity, y: targetY }}
+      animate={{ opacity: isHidden ? 0 : 1, y: targetY }}
       transition={
         reducedMotion
           ? { duration: 0 }
@@ -338,129 +337,138 @@ export const IsoCube = React.memo(function IsoCube({
       </defs>
 
       {/* Ombre portée arrondie */}
-      <path d={faces.roundedShadow} fill="var(--iso-contact-shadow)" />
+      <path
+        d={faces.roundedShadow}
+        fill="var(--iso-contact-shadow)"
+        opacity={contentOpacity}
+      />
 
-      {/* Halo subtil lorsque l'élément est actif */}
-      {state === "active" && (
+      {/* Masque opaque empêchant les arêtes arrière de transparaître à travers un cube atténué */}
+      <path d={faces.roundedOutline} fill="var(--bg-canvas)" />
+
+      <g opacity={contentOpacity}>
+        {/* Halo subtil lorsque l'élément est actif */}
+        {state === "active" && (
+          <path
+            d={faces.roundedOutline}
+            fill="none"
+            stroke="var(--iso-glow)"
+            strokeWidth={5.5}
+            strokeLinejoin="round"
+          />
+        )}
+
+        {/* 3 faces ombrées découpées dans la silhouette arrondie + biseau lumineux interne */}
+        <g clipPath={`url(#${clipId})`}>
+          <polygon
+            points={faces.left}
+            fill={colors.left}
+            stroke={colors.left}
+            strokeWidth={0.8}
+            strokeLinejoin="round"
+          />
+          <polygon
+            points={faces.right}
+            fill={colors.right}
+            stroke={colors.right}
+            strokeWidth={0.8}
+            strokeLinejoin="round"
+          />
+          <polygon
+            points={faces.top}
+            fill={colors.top}
+            stroke={colors.top}
+            strokeWidth={0.8}
+            strokeLinejoin="round"
+          />
+          <path
+            d={faces.bevelTopRidge}
+            fill="none"
+            stroke="var(--iso-bevel)"
+            strokeWidth={isFullCube ? 2.4 : 1.6}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </g>
+
+        {/* Contour extérieur unique épais et arrondi */}
         <path
           d={faces.roundedOutline}
           fill="none"
-          stroke="var(--iso-glow)"
-          strokeWidth={5.5}
+          stroke="var(--iso-stroke)"
+          strokeWidth={isFullCube ? 2.2 : 1.7}
           strokeLinejoin="round"
         />
-      )}
 
-      {/* 3 faces ombrées découpées dans la silhouette arrondie + biseau lumineux interne */}
-      <g clipPath={`url(#${clipId})`}>
-        <polygon
-          points={faces.left}
-          fill={colors.left}
-          stroke={colors.left}
-          strokeWidth={0.8}
-          strokeLinejoin="round"
-        />
-        <polygon
-          points={faces.right}
-          fill={colors.right}
-          stroke={colors.right}
-          strokeWidth={0.8}
-          strokeLinejoin="round"
-        />
-        <polygon
-          points={faces.top}
-          fill={colors.top}
-          stroke={colors.top}
-          strokeWidth={0.8}
-          strokeLinejoin="round"
-        />
-        <path
-          d={faces.bevelTopRidge}
-          fill="none"
-          stroke="var(--iso-bevel)"
-          strokeWidth={isFullCube ? 2.4 : 1.6}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </g>
-
-      {/* Contour extérieur unique épais et arrondi */}
-      <path
-        d={faces.roundedOutline}
-        fill="none"
-        stroke="var(--iso-stroke)"
-        strokeWidth={isFullCube ? 2.2 : 1.7}
-        strokeLinejoin="round"
-      />
-
-      {/* Icône vectorielle sur la partie haute du losange supérieur */}
-      {resolvedIcon && (
-        <CubePictogram
-          kind={resolvedIcon}
-          cx={faces.centerTop.x}
-          cy={iconY}
-          scale={iconScale}
-        />
-      )}
-
-      {/* Titre et sous-titre centrés proprement dans le losange supérieur */}
-      {(label || sublabel) && (
-        <g>
-          {label && (
-            <text
-              x={faces.centerTop.x}
-              y={titleY}
-              textAnchor="middle"
-              fill="var(--iso-on-cube)"
-              style={{ fontSize: `${titleFontSize}px` }}
-              className="font-sans font-extrabold tracking-tight"
-            >
-              {label}
-            </text>
-          )}
-          {sublabel && (
-            <text
-              x={faces.centerTop.x}
-              y={sublabelY}
-              textAnchor="middle"
-              fill="var(--iso-on-cube)"
-              opacity={0.84}
-              style={{ fontSize: `${subFontSize}px` }}
-              className="font-mono font-semibold"
-            >
-              {sublabel}
-            </text>
-          )}
-        </g>
-      )}
-
-      {/* Mini badge optionnel au-dessus du sommet arrière */}
-      {showBadge && badge && (
-        <g
-          transform={`translate(${faces.centerTop.x.toFixed(2)}, ${(
-            faces.bbox.minY - 11
-          ).toFixed(2)})`}
-        >
-          <rect
-            x={-(badge.length * 3.2 + 7)}
-            y={-8}
-            width={badge.length * 6.4 + 14}
-            height={15}
-            rx={7.5}
-            fill="var(--iso-pill-bg)"
-            stroke="var(--iso-pill-border)"
-            strokeWidth={1.3}
+        {/* Icône vectorielle sur la partie haute du losange supérieur */}
+        {resolvedIcon && (
+          <CubePictogram
+            kind={resolvedIcon}
+            cx={faces.centerTop.x}
+            cy={iconY}
+            scale={iconScale}
           />
-          <text
-            y={2.8}
-            textAnchor="middle"
-            fill="var(--iso-pill-fg)"
-            className="font-mono text-[9px] font-bold"
+        )}
+
+        {/* Titre et sous-titre centrés proprement dans le losange supérieur */}
+        {(label || sublabel) && (
+          <g>
+            {label && (
+              <text
+                x={faces.centerTop.x}
+                y={titleY}
+                textAnchor="middle"
+                fill="var(--iso-on-cube)"
+                style={{ fontSize: `${titleFontSize}px` }}
+                className="font-sans font-extrabold tracking-tight"
+              >
+                {label}
+              </text>
+            )}
+            {sublabel && (
+              <text
+                x={faces.centerTop.x}
+                y={sublabelY}
+                textAnchor="middle"
+                fill="var(--iso-on-cube)"
+                opacity={0.84}
+                style={{ fontSize: `${subFontSize}px` }}
+                className="font-mono font-semibold"
+              >
+                {sublabel}
+              </text>
+            )}
+          </g>
+        )}
+
+        {/* Mini badge optionnel au-dessus du sommet arrière */}
+        {showBadge && badge && (
+          <g
+            transform={`translate(${faces.centerTop.x.toFixed(2)}, ${(
+              faces.bbox.minY - 11
+            ).toFixed(2)})`}
           >
-            {badge}
-          </text>
-        </g>
-      )}
+            <rect
+              x={-(badge.length * 3.2 + 7)}
+              y={-8}
+              width={badge.length * 6.4 + 14}
+              height={15}
+              rx={7.5}
+              fill="var(--iso-pill-bg)"
+              stroke="var(--iso-pill-border)"
+              strokeWidth={1.3}
+            />
+            <text
+              y={2.8}
+              textAnchor="middle"
+              fill="var(--iso-pill-fg)"
+              className="font-mono text-[9px] font-bold"
+            >
+              {badge}
+            </text>
+          </g>
+        )}
+      </g>
     </motion.g>
   );
 });

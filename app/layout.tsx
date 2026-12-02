@@ -14,9 +14,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Virtualisation, Réseau & Cloud Computing — Cours interactif",
+  title: {
+    default: "Strate — Virtualisation, Réseau & Cloud Computing",
+    template: "%s · Strate",
+  },
   description:
-    "Cours interactif illustré étape par étape en isométrique : virtualisation matérielle, pile réseau OSI, réseaux virtualisés et cloud computing.",
+    "Strate : cours interactif illustré étape par étape en isométrique sur la virtualisation matérielle, la pile réseau OSI, les réseaux virtualisés et le cloud computing.",
 };
 
 const themeInitScript = `

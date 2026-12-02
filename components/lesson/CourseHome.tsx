@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import NextLink from "next/link";
 import type { CoursePart, Lesson } from "@/content/types";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import {
   makeLessonKey,
@@ -104,14 +105,17 @@ export function CourseHome({ parts }: { parts: ReadonlyArray<CoursePart> }) {
       <header className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--bg-elevated)]/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--accent)] font-mono text-xs font-bold text-[var(--accent-fg)]">
-              ISO
-            </span>
+            <BrandLogo size={36} />
             <div>
-              <p className="font-mono text-sm font-bold tracking-tight">
-                Virtualisation, Réseau &amp;{" "}
+              <p className="font-mono text-sm font-bold tracking-tight flex items-center gap-1.5">
                 <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[var(--accent-fg)]">
-                  Cloud Computing
+                  Strate
+                </span>
+                <span className="hidden xs:inline text-[var(--fg-muted)] font-normal">
+                  ·
+                </span>
+                <span className="hidden sm:inline">
+                  Virtualisation, Réseau &amp; Cloud
                 </span>
               </p>
               <p className="hidden sm:block font-mono text-[11px] text-[var(--fg-muted)]">
@@ -363,7 +367,7 @@ export function CourseHome({ parts }: { parts: ReadonlyArray<CoursePart> }) {
       <footer className="mt-12 border-t border-[var(--border)] bg-[var(--bg-elevated)] py-6">
         <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-3 px-4 font-mono text-xs text-[var(--fg-muted)] sm:px-6">
           <span>
-            Cours interactif « Virtualisation, réseau et cloud computing » — Contenu et schémas isométriques originaux.
+            Strate — Cours interactif « Virtualisation, réseau et cloud computing ».
           </span>
           <span>
             Navigation clavier : ← → · Espace · R

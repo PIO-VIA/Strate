@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import NextLink from "next/link";
 import type { CoursePart, Lesson, Step } from "@/content/types";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { CourseSidebar } from "./CourseSidebar";
 import { PduInspector } from "./PduInspector";
@@ -236,13 +237,13 @@ export function LessonPlayer({
               href="/"
               className="flex items-center gap-2.5 rounded-lg px-1 py-0.5 focus-visible:outline-2 focus-visible:outline-[var(--border-strong)]"
             >
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--accent)] font-mono text-xs font-bold text-[var(--accent-fg)]">
-                ISO
-              </span>
-              <span className="font-mono text-sm font-bold tracking-tight">
-                Cloud{" "}
+              <BrandLogo size={34} />
+              <span className="font-mono text-sm font-bold tracking-tight flex items-center gap-1.5">
                 <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[var(--accent-fg)]">
-                  &amp; Réseau
+                  Strate
+                </span>
+                <span className="hidden sm:inline text-[var(--fg)] font-semibold">
+                  · Cloud &amp; Réseau
                 </span>
               </span>
             </NextLink>

@@ -24,17 +24,24 @@ export type IsoLabelProps = {
   screenTarget?: Point2D | null;
   text: string;
   prefix?: string;
+  /** Si défini (ex: 1, 2, 3), affiche une pastille numérotée compacte dont le détail figure dans la légende sous le schéma */
+  pinNumber?: number;
   tone?: "default" | IsoTone;
   state?: ElementState;
-  /** Point 3D exact sur la tranche ou le sommet de l'objet pointé par le ticket */
   connectorTo?: IsoPoint3D;
-  /** Si true, le ticket n'apparaît qu'à l'étape où il est actif pour ne pas encombrer la suite */
   ephemeral?: boolean;
 };
 
-export function getIsoLabelDimensions(text: string, prefix?: string) {
+export function getIsoLabelDimensions(
+  text: string,
+  prefix?: string,
+  pinNumber?: number
+) {
+  if (pinNumber !== undefined) {
+    return { fullText: String(pinNumber), width: 24, height: 24 };
+  }
   const fullText = prefix ? `${prefix} · ${text}` : text;
-  const width = Math.max(64, Math.round(fullText.length * 7.25 + 26));
+  const width = Math.max(66, Math.round(fullText.length * 7.5 + 30));
   const height = 27;
   return { fullText, width, height };
 }
@@ -49,6 +56,7 @@ export const IsoLabel = React.memo(function IsoLabel({
   screenTarget,
   text,
   prefix,
+  pinNumber,
   tone = "default",
   state = "active",
   connectorTo,
@@ -68,17 +76,18 @@ export const IsoLabel = React.memo(function IsoLabel({
   }, [screenTarget, connectorTo, viewport]);
 
   const { fullText, width: pillWidth, height: pillHeight } = useMemo(
-    () => getIsoLabelDimensions(text, prefix),
-    [text, prefix]
+    () => getIsoLabelDimensions(text, prefix, pinNumber),
+    [text, prefix, pinNumber]
   );
 
-  // Calcule le départ du trait de rappel sur le bord externe de la capsule (et le masque si déjà accolé)
+  const isPin = pinNumber !== undefined;
+
   const connectorSegment = useMemo(() => {
     if (!target) return null;
     const dx = target.x - anchor.x;
     const dy = target.y - anchor.y;
     const dist = Math.hypot(dx, dy);
-    if (dist < 18) return null;
+    if (dist < (isPin ? 14 : 18)) return null;
 
     const halfW = pillWidth / 2;
     const halfH = pillHeight / 2;
@@ -88,15 +97,20 @@ export const IsoLabel = React.memo(function IsoLabel({
 
     const startX = anchor.x + dx * tEdge;
     const startY = anchor.y + dy * tEdge;
-    if (Math.hypot(target.x - startX, target.y - startY) < 10) {
+    if (Math.hypot(target.x - startX, target.y - startY) < 6) {
       return null;
     }
     return { startX, startY, endX: target.x, endY: target.y };
-  }, [anchor, target, pillWidth, pillHeight]);
+  }, [anchor, target, pillWidth, pillHeight, isPin]);
 
   const isTinted = tone !== "default";
-  const pillFill = isTinted ? TONE_VARS[tone].top : "var(--iso-pill-bg)";
-  const pillText = isTinted ? "var(--iso-on-cube)" : "var(--iso-pill-fg)";
+  const pillFill = isTinted
+    ? TONE_VARS[tone].top
+    : isPin
+      ? "var(--iso-hw-top)"
+      : "var(--iso-pill-bg)";
+  const pillText =
+    isTinted || isPin ? "var(--iso-on-cube)" : "var(--iso-pill-fg)";
   const pillBorder = isTinted ? "var(--iso-stroke)" : "var(--iso-pill-border)";
 
   const effectiveState: ElementState =
@@ -106,7 +120,7 @@ export const IsoLabel = React.memo(function IsoLabel({
     effectiveState === "hidden"
       ? 0
       : effectiveState === "attenuated"
-        ? 0.46
+        ? 0.48
         : 1;
 
   return (
@@ -129,16 +143,17 @@ export const IsoLabel = React.memo(function IsoLabel({
             y2={connectorSegment.endY}
             stroke={
               effectiveState === "active"
-                ? "var(--iso-link-muted)"
-                : "var(--iso-grid)"
+                ? "var(--iso-link)"
+                : "var(--iso-link-muted)"
             }
-            strokeWidth={1.35}
+            strokeOpacity={0.7}
+            strokeWidth={1.5}
             strokeDasharray="3 3"
           />
           <circle
             cx={connectorSegment.endX}
             cy={connectorSegment.endY}
-            r={2.6}
+            r={2.8}
             fill={pillFill}
             stroke="var(--iso-stroke)"
             strokeWidth={1.4}
@@ -147,36 +162,58 @@ export const IsoLabel = React.memo(function IsoLabel({
       )}
 
       <g transform={`translate(${anchor.x.toFixed(2)}, ${anchor.y.toFixed(2)})`}>
-        {/* Ombre douce sous la capsule style « en cache · 5 min » */}
-        <rect
-          x={-pillWidth / 2}
-          y={-pillHeight / 2 + 2.2}
-          width={pillWidth}
-          height={pillHeight}
-          rx={pillHeight / 2}
-          fill="var(--iso-pill-shadow)"
-        />
-
-        {/* Capsule principale */}
-        <rect
-          x={-pillWidth / 2}
-          y={-pillHeight / 2}
-          width={pillWidth}
-          height={pillHeight}
-          rx={pillHeight / 2}
-          fill={pillFill}
-          stroke={pillBorder}
-          strokeWidth={1.85}
-        />
-
-        <text
-          y={4}
-          textAnchor="middle"
-          fill={pillText}
-          className="font-mono text-[11.5px] font-semibold tracking-tight"
-        >
-          {fullText}
-        </text>
+        {isPin ? (
+          <>
+            <circle
+              cy={1.8}
+              r={12}
+              fill="var(--iso-pill-shadow)"
+            />
+            <circle
+              r={12}
+              fill={pillFill}
+              stroke="var(--iso-stroke)"
+              strokeWidth={1.8}
+            />
+            <text
+              y={4}
+              textAnchor="middle"
+              fill={pillText}
+              className="font-mono text-[11px] font-extrabold"
+            >
+              {fullText}
+            </text>
+          </>
+        ) : (
+          <>
+            <rect
+              x={-pillWidth / 2}
+              y={-pillHeight / 2 + 2.2}
+              width={pillWidth}
+              height={pillHeight}
+              rx={pillHeight / 2}
+              fill="var(--iso-pill-shadow)"
+            />
+            <rect
+              x={-pillWidth / 2}
+              y={-pillHeight / 2}
+              width={pillWidth}
+              height={pillHeight}
+              rx={pillHeight / 2}
+              fill={pillFill}
+              stroke={pillBorder}
+              strokeWidth={1.85}
+            />
+            <text
+              y={4}
+              textAnchor="middle"
+              fill={pillText}
+              className="font-mono text-[11.5px] font-semibold tracking-tight"
+            >
+              {fullText}
+            </text>
+          </>
+        )}
       </g>
     </motion.g>
   );

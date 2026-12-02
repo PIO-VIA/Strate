@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <!-- Ombre tactile style éditorial -->
+  <rect x="4" y="6" width="56" height="55" rx="14" fill="#23221e" />
+  <!-- Carte crème arrondie -->
+  <rect x="4" y="3.5" width="56" height="55" rx="14" fill="#faf6ee" stroke="#23221e" stroke-width="2.6" />
+
+  <!-- Dalle de base (Hyperviseur / Matériel / Réseau - Bleu) -->
+  <polygon points="14,37.9 32,48.3 32,54.5 14,44.1" fill="#9bc4eb" />
+  <polygon points="32,48.3 50,37.9 50,44.1 32,54.5" fill="#75a5d4" />
+  <polygon points="32,27.5 50,37.9 32,48.3 14,37.9" fill="#dceafa" />
+  <path d="M 14 37.9 L 32 48.3 L 50 37.9" stroke="#ffffff" stroke-opacity="0.7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+  <polygon points="32,27.5 50,37.9 50,44.1 32,54.5 14,44.1 14,37.9" stroke="#23221e" stroke-width="2.3" stroke-linejoin="round" />
+
+  <!-- Cube supérieur (Cloud / VM / Actif - Vert sauge) -->
+  <polygon points="19.4,16.8 32,24 32,34.5 19.4,27.3" fill="#b8dc93" />
+  <polygon points="32,24 44.6,16.8 44.6,27.3 32,34.5" fill="#8fb964" />
+  <polygon points="32,9.5 44.6,16.8 32,24 19.4,16.8" fill="#e1f3cb" />
+  <path d="M 19.4 16.8 L 32 24 L 44.6 16.8" stroke="#ffffff" stroke-opacity="0.75" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+  <polygon points="32,9.5 44.6,16.8 44.6,27.3 32,34.5 19.4,27.3 19.4,16.8" stroke="#23221e" stroke-width="2.3" stroke-linejoin="round" />
+
+  <!-- Nœud de paquet / flux actif au sommet -->
+  <circle cx="32" cy="16.75" r="3.3" fill="#ee9c73" stroke="#23221e" stroke-width="1.8" />
+</svg>
+

@@ -59,8 +59,7 @@ export const IsoPlatform = React.memo(function IsoPlatform({
 
   const colors = TONE_VARS[tone];
   const isHidden = state === "hidden";
-  const targetOpacity =
-    state === "hidden" ? 0 : state === "attenuated" ? 0.38 : 1;
+  const contentOpacity = state === "attenuated" ? 0.45 : 1;
   const targetY =
     reducedMotion
       ? 0
@@ -73,7 +72,7 @@ export const IsoPlatform = React.memo(function IsoPlatform({
   return (
     <motion.g
       initial={false}
-      animate={{ opacity: targetOpacity, y: targetY }}
+      animate={{ opacity: isHidden ? 0 : 1, y: targetY }}
       transition={
         reducedMotion
           ? { duration: 0 }
@@ -89,89 +88,98 @@ export const IsoPlatform = React.memo(function IsoPlatform({
       </defs>
 
       {/* Ombre de contact au sol */}
-      <path d={faces.roundedShadow} fill="var(--iso-contact-shadow)" />
+      <path
+        d={faces.roundedShadow}
+        fill="var(--iso-contact-shadow)"
+        opacity={contentOpacity}
+      />
 
-      {/* Halo subtil lorsque la dalle est active et surélevée */}
-      {state === "active" && elevateOnActive && (
-        <path
-          d={faces.roundedOutline}
-          fill="none"
-          stroke="var(--iso-glow)"
-          strokeWidth={4.5}
-          strokeLinejoin="round"
-        />
-      )}
+      {/* Masque opaque évitant les effets fantômes quand atténué */}
+      <path d={faces.roundedOutline} fill="var(--bg-canvas)" />
 
-      <g clipPath={`url(#${clipId})`}>
-        <polygon
-          points={faces.left}
-          fill={colors.left}
-          stroke={colors.left}
-          strokeWidth={0.7}
-          strokeLinejoin="round"
-        />
-        <polygon
-          points={faces.right}
-          fill={colors.right}
-          stroke={colors.right}
-          strokeWidth={0.7}
-          strokeLinejoin="round"
-        />
-        <polygon
-          points={faces.top}
-          fill={colors.top}
-          stroke={colors.top}
-          strokeWidth={0.7}
-          strokeLinejoin="round"
-        />
-        {!dashed && (
+      <g opacity={contentOpacity}>
+        {/* Halo subtil lorsque la dalle est active et surélevée */}
+        {state === "active" && elevateOnActive && (
           <path
-            d={faces.bevelTopRidge}
+            d={faces.roundedOutline}
             fill="none"
-            stroke="var(--iso-bevel)"
-            strokeWidth={1.8}
-            strokeLinecap="round"
+            stroke="var(--iso-glow)"
+            strokeWidth={4.5}
             strokeLinejoin="round"
           />
         )}
-      </g>
 
-      <path
-        d={faces.roundedOutline}
-        fill="none"
-        stroke="var(--iso-stroke)"
-        strokeWidth={1.8}
-        strokeLinejoin="round"
-        strokeDasharray={dashed ? "6 4" : undefined}
-      />
-
-      {(label || sublabel) && (
-        <g
-          transform={`translate(${faces.frontBottom.x.toFixed(2)}, ${(
-            faces.frontBottom.y + 16
-          ).toFixed(2)})`}
-        >
-          {label && (
-            <text
-              textAnchor="middle"
-              fill="var(--fg)"
-              className="font-mono text-[11.5px] font-bold"
-            >
-              {label}
-            </text>
-          )}
-          {sublabel && (
-            <text
-              y={label ? 13 : 0}
-              textAnchor="middle"
-              fill="var(--fg-muted)"
-              className="font-mono text-[10px]"
-            >
-              {sublabel}
-            </text>
+        <g clipPath={`url(#${clipId})`}>
+          <polygon
+            points={faces.left}
+            fill={colors.left}
+            stroke={colors.left}
+            strokeWidth={0.7}
+            strokeLinejoin="round"
+          />
+          <polygon
+            points={faces.right}
+            fill={colors.right}
+            stroke={colors.right}
+            strokeWidth={0.7}
+            strokeLinejoin="round"
+          />
+          <polygon
+            points={faces.top}
+            fill={colors.top}
+            stroke={colors.top}
+            strokeWidth={0.7}
+            strokeLinejoin="round"
+          />
+          {!dashed && (
+            <path
+              d={faces.bevelTopRidge}
+              fill="none"
+              stroke="var(--iso-bevel)"
+              strokeWidth={1.8}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           )}
         </g>
-      )}
+
+        <path
+          d={faces.roundedOutline}
+          fill="none"
+          stroke="var(--iso-stroke)"
+          strokeWidth={1.8}
+          strokeLinejoin="round"
+          strokeDasharray={dashed ? "6 4" : undefined}
+        />
+
+        {(label || sublabel) && (
+          <g
+            transform={`translate(${faces.frontBottom.x.toFixed(2)}, ${(
+              faces.frontBottom.y + 16
+            ).toFixed(2)})`}
+          >
+            {label && (
+              <text
+                textAnchor="middle"
+                fill="var(--fg)"
+                className="font-mono text-[11.5px] font-bold"
+              >
+                {label}
+              </text>
+            )}
+            {sublabel && (
+              <text
+                y={label ? 13 : 0}
+                textAnchor="middle"
+                fill="var(--fg-muted)"
+                className="font-mono text-[10px]"
+              >
+                {sublabel}
+              </text>
+            )}
+          </g>
+        )}
+      </g>
     </motion.g>
   );
 });

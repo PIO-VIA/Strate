@@ -19,7 +19,7 @@ export async function generateMetadata(
   const found = findPartAndLesson(part, lesson);
   if (!found) {
     return {
-      title: "Leçon introuvable — Cours Virtualisation, Réseau & Cloud",
+      title: "Leçon introuvable",
     };
   }
   return {
